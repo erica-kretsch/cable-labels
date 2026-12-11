@@ -165,6 +165,16 @@ namespace CableLabels
                 mesh = custom.Mesh;
                 position = new Vector3(offset.x, offset.y, 0f);
                 rotation = toLabel * custom.Rotation;
+                // A cable rolled the other way would show the text upside down from every side,
+                // so turn it half round the run, as a console turns its screen to the world's up
+                // (Console.OnRegistered). The standard mesh goes all round, so it needs none.
+                var up = transform.rotation * rotation * custom.TextUp;
+                if (up.y < -0.01f)
+                {
+                    var half = Quaternion.AngleAxis(180f, Vector3.forward);
+                    rotation = half * rotation;
+                    position = half * position;
+                }
             }
             else
             {

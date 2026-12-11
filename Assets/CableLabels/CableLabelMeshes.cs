@@ -26,6 +26,8 @@ namespace CableLabels
             public Mesh Mesh;
             public Vector3 Offset;
             public Quaternion Rotation;
+            /// <summary>The way up of the mesh's text, in the mesh's frame; zero if it has none.</summary>
+            public Vector3 TextUp;
             public CancellationTokenRegistration Registration;
         }
 
@@ -41,11 +43,44 @@ namespace CableLabels
             entry = new Entry { PrefabHash = prefabHash };
             entry.HasMesh = mount.TryCreateLabelMesh(out entry.Mesh, out entry.Offset,
                 out entry.Rotation, out var changed) && entry.Mesh != null;
+            if (entry.HasMesh)
+                entry.TextUp = TextUpOf(entry.Mesh);
             Entries[prefabHash] = entry;
             // A token already cancelled calls back at once, which queues an invalidation as usual.
             if (changed.CanBeCanceled)
                 entry.Registration = changed.Register(() => QueueInvalidate(entry));
             return entry;
+        }
+
+        /// <summary>
+        /// The way up of a mesh's text, from its UVs: each textured triangle's direction of
+        /// increasing v (the contract's "v up"), summed. Zero for an unreadable mesh or one whose
+        /// faces disagree.
+        /// </summary>
+        internal static Vector3 TextUpOf(Mesh mesh)
+        {
+            if (mesh == null || !mesh.isReadable)
+                return Vector3.zero;
+            var vertices = mesh.vertices;
+            var uvs = mesh.uv;
+            var triangles = mesh.triangles;
+            if (uvs.Length != vertices.Length)
+                return Vector3.zero;
+            var up = Vector3.zero;
+            for (var i = 0; i + 2 < triangles.Length; i += 3)
+            {
+                int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+                var e1 = vertices[b] - vertices[a];
+                var e2 = vertices[c] - vertices[a];
+                var d1 = uvs[b] - uvs[a];
+                var d2 = uvs[c] - uvs[a];
+                var det = d1.x * d2.y - d2.x * d1.y;
+                // A face in one corner of the texture (no text) has no UV area.
+                if (Mathf.Abs(det) < 1e-6f)
+                    continue;
+                up += ((e2 * d1.x - e1 * d2.x) / det).normalized;
+            }
+            return up.sqrMagnitude < 1e-6f ? Vector3.zero : up.normalized;
         }
 
         /// <summary>

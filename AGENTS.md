@@ -27,6 +27,9 @@ label's materials, and redrawn on `OnRenamed`, so the Labeller works on it with 
   Another mod's `ICableLabelMount` can give a radius or a custom mesh instead (the README's
   "For mod authors"). The hover outline (`GetSelection`) and the capsules follow the fitted
   mesh; `Bounds` itself stays, since the grid registers cells from it.
+  A custom mesh's text is kept upright: its way up comes from its UVs (`TextUpOf`), and a
+  label whose text would point down is turned half round the run, as a console turns its
+  screen (`Console.OnRegistered`).
 - **At load**, `CableLabelPrefabs` gives the label the pipe label's material, text settings,
   deconstruct tool and placement preview (with our mesh, and its outline's edges regenerated
   from it), takes placement settings from a vanilla cable fuse, and makes its kit,
